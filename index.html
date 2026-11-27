@@ -1105,7 +1105,9 @@
       <p class="sec-sub">Forty seconds. Four vessels assembling for the first time.</p>
 
       <div class="video-frame">
-        <video id="reveal-video" controls playsinline preload="none" poster="/lineup-poster.jpg"
+        <!-- preload=metadata: poster + durata, fara sa traga 8MB pe date mobile
+             pana nu apasa utilizatorul play. Fisierul are audio AAC 128k. -->
+        <video id="reveal-video" controls playsinline preload="metadata" poster="/lineup-poster.jpg"
                aria-label="AXONA official lineup reveal, 40 seconds">
               <source src="/lineup-reveal.mp4" type="video/mp4">
           Your browser does not support the video tag.
