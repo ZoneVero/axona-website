@@ -1,0 +1,19 @@
+{
+  "_note": "AXONA Pulse playlist. Add a track = add an object here. No code changes.",
+  "_schema": {
+    "file": "path relative to /pulse/audio/ (m4a/aac preferred: smallest, best support)",
+    "title": "display name",
+    "subtitle": "optional line under the title (e.g. 'single · 4:52')",
+    "release": "ISO date, used to show a LOCKED/UPCOMING badge",
+    "available": true
+  },
+  "tracks": [
+    {
+      "file": "we-are-the-impulse.m4a",
+      "title": "We Are The Impulse",
+      "subtitle": "single · 4:52",
+      "release": "2026-12-11",
+      "available": true
+    }
+  ]
+}

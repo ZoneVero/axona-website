@@ -754,6 +754,37 @@
       object-fit: cover;
     }
 
+    /* ---------- pulse player ---------- */
+    /* Height-aware sizing: the player is a full-viewport experience, so it
+       gets a capped height on desktop and a near-fullscreen one on phones
+       (where vertical space is the whole point of the visualizer). */
+    .pulse-embed {
+      position: relative;
+      margin: clamp(20px, 4vw, 34px) auto 0;
+      width: min(1200px, calc(100vw - 32px));
+      height: clamp(380px, 68vh, 720px);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(0,229,255,.20);
+      box-shadow: 0 20px 70px rgba(0,0,0,.65), 0 0 60px rgba(0,229,255,.07);
+      background: #030408;
+    }
+    /* Phones: tall frame, the visualizer needs vertical room */
+    @media (max-width: 600px) {
+      .pulse-embed {
+        width: 100vw;
+        margin-left: calc(50% - 50vw);
+        border-radius: 0;
+        border-left: 0;
+        border-right: 0;
+        height: min(88svh, 720px);
+      }
+    }
+    /* Short landscape: keep it usable without eating the whole screen */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .pulse-embed { height: 88vh; }
+    }
+
     /* ---------- signal / email ---------- */
     .portal {
       background: linear-gradient(160deg, rgba(11,15,25,.95), rgba(5,7,12,.95));
@@ -1120,11 +1151,26 @@
     </div>
   </section>
 
+  <!-- PULSE PLAYER — audio-reactive logo, listens to the catalogue -->
+  <section id="pulse">
+    <div class="wrap">
+      <p class="sec-title">// 04 — The pulse</p>
+      <h2 class="sec-head">Hear the signal</h2>
+      <p class="sec-sub">The logo listens to the music. Tap play — the vessels respond to every kick and every synth line.</p>
+    </div>
+    <div class="pulse-embed">
+      <iframe id="pulse-frame" src="/pulse/index.html"
+              title="AXONA pulse player — audio-reactive visualizer"
+              loading="lazy" allow="autoplay; fullscreen"
+              style="border:0;display:block;width:100%;height:100%"></iframe>
+    </div>
+  </section>
+
   <!-- SIGNAL / EMAIL -->
   <section id="signal">
     <div class="wrap">
       <div class="portal">
-        <p class="sec-title" style="text-align:center">// 04 — Intercept</p>
+        <p class="sec-title" style="text-align:center">// 05 — Intercept</p>
         <h2 class="sec-head" style="font-size:clamp(22px,4.4vw,32px)">Intercept the master signal</h2>
         <p class="sec-sub" style="text-align:center;margin:0 auto 0">
           Join the transmission. Get the release alert, unreleased fragments and encrypted dossiers before global streaming distribution.
@@ -1162,7 +1208,7 @@
   <!-- FAQ -->
   <section id="faq">
     <div class="wrap" style="max-width:760px">
-      <p class="sec-title">// 05 — Transmission Log</p>
+      <p class="sec-title">// 06 — Transmission Log</p>
       <h2 class="sec-head">Frequently asked</h2>
 
       <div class="faq-item">

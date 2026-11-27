@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AXONA — The Pulse</title>
+<meta name="description" content="AXONA — We Are The Impulse. Listen to the signal.">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --cyan: #00E5FF;
+    --magenta: #FF007F;
+    --violet: #9D00FF;
+    --bg: #030408;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-t: env(safe-area-inset-top, 0px);
+    --ctl: 48px;
+  }
+
+  html { background: var(--bg); }
+
+  body {
+    background: var(--bg);
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    overflow: hidden;
+  }
+
+  /* Container: works both full-page and embedded in a section.
+     dvh = dynamic viewport height, correct on iOS where 100vh includes
+     the URL bar and clips content. */
+  #pulse {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: #000;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: manipulation;
+  }
+
+  video { display: none; }
+
+  /* ---------------- Idle / poster layer ---------------- */
+  #idle {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(16px, 4vh, 32px);
+    background: radial-gradient(ellipse at 50% 45%, rgba(0,229,255,.10), transparent 60%),
+                radial-gradient(ellipse at 50% 70%, rgba(157,0,255,.10), transparent 55%),
+                #030408;
+    transition: opacity .5s ease;
+    z-index: 20;
+    padding: max(20px, var(--safe-t)) 20px max(20px, var(--safe-b));
+  }
+  #idle.hidden { opacity: 0; pointer-events: none; }
+
+  .brand {
+    font-size: clamp(13px, 2.6vw, 16px);
+    letter-spacing: .42em;
+    color: var(--cyan);
+    text-transform: uppercase;
+    opacity: .75;
+    padding-left: .42em;
+  }
+
+  .big-play {
+    width: clamp(76px, 14vw, 104px);
+    height: clamp(76px, 14vw, 104px);
+    border-radius: 50%;
+    border: 2px solid var(--cyan);
+    background: rgba(0,229,255,.09);
+    color: var(--cyan);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 0 30px rgba(0,229,255,.28), inset 0 0 22px rgba(0,229,255,.14);
+    transition: transform .18s cubic-bezier(.4,0,.2,1), box-shadow .18s, background .18s;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .big-play:hover { transform: scale(1.06); box-shadow: 0 0 46px rgba(0,229,255,.5); }
+  .big-play:active { transform: scale(.94); }
+  .big-play svg { width: 38%; height: 38%; fill: currentColor; margin-left: 8%; }
+
+  .track-name {
+    font-size: clamp(19px, 4.6vw, 27px);
+    font-weight: 600;
+    letter-spacing: .01em;
+    text-align: center;
+    padding: 0 12px;
+  }
+  .track-sub {
+    font-size: clamp(11px, 2.5vw, 13px);
+    color: #7f97a8;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+
+  /* ---------------- Player UI ---------------- */
+  .ui {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 30;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity .45s ease, visibility .45s ease;
+  }
+  .ui.hidden { opacity: 0; visibility: hidden; }
+
+  /* Top: track title + now playing */
+  .topbar {
+    position: absolute;
+    top: calc(max(14px, var(--safe-t)) + 6px);
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 0 18px;
+    font-size: clamp(11px, 2.4vw, 13px);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #a8e9f5;
+    text-shadow: 0 1px 10px rgba(0,0,0,.9);
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #445163; flex: 0 0 auto;
+    transition: background .3s, box-shadow .3s;
+  }
+  .dot.live { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); animation: breathe 1.8s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { opacity: 1 } 50% { opacity: .45 } }
+
+  /* Bottom: control bar.
+     Compact on phones (<=520px): essential controls only.
+     Sectioned on wider screens: full transport. */
+  .bar {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(max(14px, var(--safe-b)) + 8px);
+    display: flex;
+    align-items: center;
+    gap: clamp(5px, 1.4vw, 10px);
+    padding: 8px clamp(10px, 2.4vw, 16px);
+    background: rgba(8,12,20,.78);
+    border: 1px solid rgba(0,229,255,.22);
+    border-radius: 60px;
+    box-shadow: 0 0 26px rgba(0,229,255,.16), 0 8px 26px rgba(0,0,0,.55);
+    backdrop-filter: blur(16px) saturate(1.2);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    pointer-events: auto;
+    max-width: calc(100% - 20px);
+  }
+
+  .btn {
+    width: var(--ctl);
+    height: var(--ctl);
+    min-width: var(--ctl);
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.14);
+    background: rgba(255,255,255,.055);
+    color: #e0faff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background .16s, border-color .16s, color .16s, transform .12s;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    padding: 0;
+  }
+  .btn svg { width: 20px; height: 20px; fill: currentColor; pointer-events: none; }
+  .btn:hover { background: rgba(0,229,255,.16); border-color: var(--cyan); color: var(--cyan); }
+  .btn:active { transform: scale(.92); }
+  .btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+  .btn.play {
+    background: linear-gradient(135deg, var(--cyan), var(--magenta));
+    border: none;
+    color: #fff;
+    width: clamp(50px, 11vw, 56px);
+    height: clamp(50px, 11vw, 56px);
+    min-width: clamp(50px, 11vw, 56px);
+    box-shadow: 0 0 14px rgba(255,0,127,.42);
+  }
+  .btn.play svg { width: 22px; height: 22px; }
+  .btn.play:hover { box-shadow: 0 0 24px rgba(0,229,255,.7); }
+
+  .btn.on { background: var(--cyan); color: #040812; border-color: var(--cyan); }
+
+  /* Progress: thin line above the bar, full width */
+  .progress {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: calc(max(14px, var(--safe-b)) + 8px + var(--ctl) + 22px);
+    height: 3px;
+    background: rgba(255,255,255,.10);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    box-shadow: 0 0 10px rgba(0,229,255,.6);
+    transition: width .12s linear;
+  }
+  /* Larger hit area without visual weight */
+  .progress::before {
+    content: '';
+    position: absolute;
+    inset: -14px 0;
+  }
+
+  /* ---------------- Playlist drawer ---------------- */
+  .drawer {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%) translateY(12px);
+    bottom: calc(max(14px, var(--safe-b)) + 8px + var(--ctl) + 46px);
+    width: min(400px, calc(100% - 24px));
+    max-height: min(46vh, 320px);
+    background: rgba(10,15,25,.94);
+    border: 1px solid rgba(0,229,255,.22);
+    border-radius: 18px;
+    box-shadow: 0 12px 34px rgba(0,0,0,.65);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: auto;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .3s ease, transform .3s ease, visibility .3s;
+    z-index: 40;
+  }
+  .drawer.open { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
+
+  .drawer-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 2px 6px 8px;
+    border-bottom: 1px solid rgba(255,255,255,.07);
+    font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--cyan); font-weight: 600;
+  }
+  .drawer-list {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    display: flex; flex-direction: column; gap: 5px;
+    padding-right: 2px;
+  }
+  .drawer-list::-webkit-scrollbar { width: 4px; }
+  .drawer-list::-webkit-scrollbar-thumb { background: rgba(0,229,255,.3); border-radius: 4px; }
+
+  .track-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 12px;
+    border-radius: 10px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid transparent;
+    font-size: 13px;
+    color: #c8d3da;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    font-family: inherit;
+    min-height: 48px;
+    transition: background .14s, border-color .14s, color .14s;
+    touch-action: manipulation;
+  }
+  .track-row:hover { background: rgba(0,229,255,.08); color: #fff; }
+  .track-row.active { border-color: var(--cyan); background: rgba(0,229,255,.14); color: var(--cyan); font-weight: 600; }
+  .track-row.locked { opacity: .45; cursor: not-allowed; }
+  .track-row .num { width: 18px; flex: 0 0 auto; opacity: .55; font-variant-numeric: tabular-nums; }
+  .track-row .txt { flex: 1; min-width: 0; }
+  .track-row .name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .track-row .sub { display: block; font-size: 10.5px; opacity: .55; letter-spacing: .05em; margin-top: 2px; }
+
+  /* ---------------- Responsive ---------------- */
+  /* Phones: keep play + next + list. Prev and fullscreen drop out —
+     prev is redundant with one-track queues (tap seek instead), and
+     fullscreen is a native gesture on mobile anyway. */
+  @media (max-width: 600px) {
+    :root { --ctl: 46px; }
+    .btn.opt { display: none; }
+    .bar { gap: 8px; padding: 7px 12px; }
+    .progress { bottom: calc(max(14px, var(--safe-b)) + 8px + var(--ctl) + 20px); }
+  }
+  /* Very narrow phones (<=360px): drop next too, keep play + list */
+  @media (max-width: 360px) {
+    :root { --ctl: 44px; }
+    .btn.narrow-hide { display: none; }
+  }
+  /* Very short landscape (phone rotated): tighten spacing, NOT tap targets.
+     44px is the minimum usable touch size; never shrink below it. */
+  @media (max-height: 420px) and (orientation: landscape) {
+    :root { --ctl: 44px; }
+    .drawer { max-height: 60vh; }
+    #idle { gap: 10px; }
+    .brand { display: none; }
+    .bar { padding: 5px 10px; gap: 6px; bottom: calc(max(8px, var(--safe-b)) + 4px); }
+    .progress { bottom: calc(max(8px, var(--safe-b)) + 4px + var(--ctl) + 14px); }
+    #idle { padding: 8px 16px; }
+    .big-play { width: 64px; height: 64px; }
+    .track-name { font-size: 17px; }
+  }
+  /* Tablet+ : breathing room */
+  @media (min-width: 900px) {
+    :root { --ctl: 52px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dot.live { animation: none; }
+    * { transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="pulse">
+  <canvas id="visualizer" aria-hidden="true"></canvas>
+
+  <!-- Dual buffers: seamless 10s loop with a 0.45s crossfade -->
+  <video id="video-a" src="Logo_video_AXONA.mp4" playsinline muted preload="auto" disablepictureinpicture></video>
+  <video id="video-b" src="Logo_video_AXONA.mp4" playsinline muted preload="auto" disablepictureinpicture></video>
+
+  <!-- Idle layer: poster + big play. Required because browsers block
+       audio autoplay; the first tap is the gesture that unlocks audio. -->
+  <div id="idle">
+    <div class="brand">AXONA</div>
+    <button class="big-play" id="big-play" aria-label="Play We Are The Impulse">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <div>
+      <div class="track-name" id="idle-title">We Are The Impulse</div>
+      <div class="track-sub" id="idle-sub" style="text-align:center;margin-top:6px">single · 4:52</div>
+    </div>
+  </div>
+
+  <!-- Player UI -->
+  <div class="ui" id="ui">
+    <div class="topbar">
+      <span class="dot" id="dot"></span>
+      <span id="status">Signal idle</span>
+    </div>
+
+    <div class="progress" id="progress" role="slider" aria-label="Seek"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+
+    <div class="drawer" id="drawer">
+      <div class="drawer-head">
+        <span>Transmission queue</span>
+        <span id="queue-count" style="opacity:.6">0</span>
+      </div>
+      <div class="drawer-list" id="drawer-list"></div>
+    </div>
+
+    <div class="bar">
+      <button class="btn secondary" id="btn-prev" aria-label="Previous track">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+      </button>
+      <button class="btn play" id="btn-play" aria-label="Play">
+        <svg id="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <svg id="ico-pause" viewBox="0 0 24 24" aria-hidden="true" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+      </button>
+      <button class="btn secondary narrow-hide" id="btn-next" aria-label="Next track">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+      </button>
+      <button class="btn secondary" id="btn-list" aria-label="Track list">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h11v2H3zm0-4h11v2H3zm0 8h7v2H3zm13-1v8l6-4z"/></svg>
+      </button>
+      <button class="btn secondary opt" id="btn-full" aria-label="Fullscreen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var canvas = document.getElementById('visualizer');
+  var ctx = canvas.getContext('2d', { alpha: false });
+  var videoA = document.getElementById('video-a');
+  var videoB = document.getElementById('video-b');
+
+  var idle = document.getElementById('idle');
+  var bigPlay = document.getElementById('big-play');
+  var ui = document.getElementById('ui');
+  var dot = document.getElementById('dot');
+  var statusEl = document.getElementById('status');
+  var progress = document.getElementById('progress');
+  var progressBar = document.getElementById('progress-bar');
+  var drawer = document.getElementById('drawer');
+  var drawerList = document.getElementById('drawer-list');
+  var queueCount = document.getElementById('queue-count');
+  var idleTitle = document.getElementById('idle-title');
+  var idleSub = document.getElementById('idle-sub');
+
+  var btnPlay = document.getElementById('btn-play');
+  var btnPrev = document.getElementById('btn-prev');
+  var btnNext = document.getElementById('btn-next');
+  var btnList = document.getElementById('btn-list');
+  var btnFull = document.getElementById('btn-full');
+  var icoPlay = document.getElementById('ico-play');
+  var icoPause = document.getElementById('ico-pause');
+
+  /* ---------------- State ---------------- */
+  var audioCtx = null;
+  var audioEl = new Audio();
+  audioEl.preload = 'metadata';
+  audioEl.crossOrigin = 'anonymous';
+
+  var analyserL = null, analyserR = null;
+  var sourceNode = null;
+  var freqL = null, freqR = null;
+
+  var playlist = [];          // from tracks.json
+  var currentIndex = -1;
+  var isPlaying = false;
+  var started = false;        // user has tapped play at least once
+  var scale = 1, targetScale = 1;
+  var flash = 0;
+  var shockwaves = [];
+  var sparks = [];
+
+  var activeVideo = videoA, nextVideo = videoB;
+  var CROSSFADE = 0.45;
+  var opacityA = 1, opacityB = 0;
+
+  var dpr = 1;
+
+  /* ---------------- Canvas sizing (DPR-aware) ---------------- */
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);   // cap at 2: beyond that is wasted GPU
+    var rect = canvas.getBoundingClientRect();
+    var w = Math.max(1, Math.round(rect.width * dpr));
+    var h = Math.max(1, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function () {
+    setTimeout(resize, 120);   // iOS reports stale dimensions immediately after rotate
+  });
+  resize();
+
+  /* ---------------- Audio graph ---------------- */
+  function initAudio() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      audioCtx = new AC();
+      var splitter = audioCtx.createChannelSplitter(2);
+      analyserL = audioCtx.createAnalyser();
+      analyserR = audioCtx.createAnalyser();
+      analyserL.fftSize = 512;
+      analyserR.fftSize = 512;
+      analyserL.smoothingTimeConstant = 0.8;
+      analyserR.smoothingTimeConstant = 0.8;
+      freqL = new Uint8Array(analyserL.frequencyBinCount);
+      freqR = new Uint8Array(analyserR.frequencyBinCount);
+
+      splitter.connect(analyserL, 0);
+      splitter.connect(analyserR, 1);
+
+      sourceNode = audioCtx.createMediaElementSource(audioEl);
+      sourceNode.connect(splitter);
+      sourceNode.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return true;
+  }
+
+  /* ---------------- Video loop ---------------- */
+  function startVideos() {
+    videoA.currentTime = 0;
+    var p = videoA.play();
+    if (p && p.catch) p.catch(function () {});
+    opacityA = 1; opacityB = 0;
+    activeVideo = videoA; nextVideo = videoB;
+  }
+  function pauseVideos() {
+    videoA.pause();
+    videoB.pause();
+  }
+
+  function updateLoop() {
+    if (!activeVideo.duration) return;
+    var remaining = activeVideo.duration - activeVideo.currentTime;
+
+    if (remaining <= CROSSFADE) {
+      if (nextVideo.paused) {
+        nextVideo.currentTime = 0;
+        var p = nextVideo.play();
+        if (p && p.catch) p.catch(function () {});
+      }
+      var prog = (CROSSFADE - remaining) / CROSSFADE;
+      if (activeVideo === videoA) { opacityA = 1 - prog; opacityB = prog; }
+      else { opacityB = 1 - prog; opacityA = prog; }
+
+      if (remaining <= 0.05) {
+        activeVideo.pause();
+        var tmp = activeVideo;
+        activeVideo = nextVideo;
+        nextVideo = tmp;
+        opacityA = activeVideo === videoA ? 1 : 0;
+        opacityB = activeVideo === videoB ? 1 : 0;
+      }
+    } else {
+      opacityA = activeVideo === videoA ? 1 : 0;
+      opacityB = activeVideo === videoB ? 1 : 0;
+    }
+  }
+
+  /* Object-fit: cover — fills the viewport, crops overflow.
+     On phones this crops the sides of the 16:9 logo, which is the
+     agreed behaviour: the logo is full-frame art, not a wordmark. */
+  function drawVideo(v, opacity, W, H) {
+    if (opacity <= 0 || v.readyState < 2) return;
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    ctx.drawImage(v, -W / 2, -H / 2, W, H);
+    ctx.restore();
+  }
+
+  function computeCover(v) {
+    var vw = v.videoWidth, vh = v.videoHeight;
+    if (!vw || !vh) return null;
+    var ca = canvas.width / canvas.height;
+    var va = vw / vh;
+    var W, H;
+    if (va > ca) { H = canvas.height; W = H * va; }   // wider than viewport: crop sides
+    else { W = canvas.width; H = W / va; }            // taller: crop top/bottom
+    return { W: W, H: H };
+  }
+
+  /* ---------------- Playlist ---------------- */
+  function loadPlaylist() {
+    fetch('tracks.json', { cache: 'no-cache' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('tracks.json ' + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        var list = (data && data.tracks) || [];
+        playlist = list.map(function (t) {
+          return {
+            file: t.file,
+            title: t.title || t.file,
+            subtitle: t.subtitle || '',
+            url: 'audio/' + t.file,
+            available: t.available !== false
+          };
+        });
+        renderPlaylist();
+        var first = playlist.filter(function (t) { return t.available; })[0];
+        if (first) {
+          idleTitle.textContent = first.title;
+          if (first.subtitle) idleSub.textContent = first.subtitle;
+        }
+      })
+      .catch(function (e) {
+        console.warn('[pulse] playlist load failed:', e.message);
+        queueCount.textContent = '0';
+      });
+  }
+
+  function renderPlaylist() {
+    queueCount.textContent = playlist.length;
+    drawerList.innerHTML = '';
+    playlist.forEach(function (t, i) {
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'track-row' + (i === currentIndex ? ' active' : '') + (t.available ? '' : ' locked');
+      row.setAttribute('aria-label', t.title + (t.available ? '' : ' — not yet released'));
+
+      var num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = t.available ? String(i + 1).padStart(2, '0') : '🔒';
+
+      var txt = document.createElement('span');
+      txt.className = 'txt';
+      var name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = t.title;
+      txt.appendChild(name);
+      if (t.subtitle) {
+        var sub = document.createElement('span');
+        sub.className = 'sub';
+        sub.textContent = t.subtitle;
+        txt.appendChild(sub);
+      }
+
+      row.appendChild(num);
+      row.appendChild(txt);
+      if (t.available) {
+        row.addEventListener('click', function () { playTrack(i); });
+      }
+      drawerList.appendChild(row);
+    });
+  }
+
+  function playTrack(i) {
+    if (i < 0 || i >= playlist.length) return;
+    var t = playlist[i];
+    if (!t.available) return;
+
+    if (!initAudio()) return;
+
+    currentIndex = i;
+    audioEl.src = t.url;
+    var p = audioEl.play();
+    if (!p || !p.then) return;
+
+    p.then(function () {
+      started = true;
+      idle.classList.add('hidden');
+      startVideos();
+      setPlaying(true);
+      statusEl.textContent = t.title;
+      renderPlaylist();
+    }).catch(function (err) {
+      console.warn('[pulse] play blocked:', err.name);
+      // Autoplay blocked or file missing: keep idle layer visible so the
+      // user has something to tap instead of a black screen.
+      setPlaying(false);
+      statusEl.textContent = 'Tap to start';
+    });
+  }
+
+  function setPlaying(on) {
+    isPlaying = on;
+    icoPlay.style.display = on ? 'none' : 'block';
+    icoPause.style.display = on ? 'block' : 'none';
+    dot.classList.toggle('live', on);
+    btnPlay.setAttribute('aria-label', on ? 'Pause' : 'Play');
+    if (!on && started) statusEl.textContent = 'Paused';
+  }
+
+  /* ---------------- Transport ---------------- */
+  btnPlay.addEventListener('click', function () {
+    if (!initAudio()) return;
+
+    if (currentIndex === -1) {
+      var idx = playlist.findIndex(function (t) { return t.available; });
+      if (idx >= 0) { playTrack(idx); return; }
+      return;
+    }
+    if (isPlaying) {
+      audioEl.pause();
+      pauseVideos();
+      setPlaying(false);
+    } else {
+      var p = audioEl.play();
+      if (p && p.then) {
+        p.then(function () {
+          started = true;
+          idle.classList.add('hidden');
+          activeVideo.play().catch(function () {});
+          setPlaying(true);
+        }).catch(function () {});
+      }
+    }
+  });
+
+  bigPlay.addEventListener('click', function () {
+    var idx = playlist.findIndex(function (t) { return t.available; });
+    if (idx >= 0) playTrack(idx);
+  });
+
+  btnNext.addEventListener('click', function () {
+    var avail = playlist.map(function (t, i) { return t.available ? i : -1; })
+                        .filter(function (i) { return i >= 0; });
+    if (!avail.length) return;
+    var pos = avail.indexOf(currentIndex);
+    playTrack(avail[(pos + 1) % avail.length]);
+  });
+
+  btnPrev.addEventListener('click', function () {
+    if (audioEl.currentTime > 3) { audioEl.currentTime = 0; return; }
+    var avail = playlist.map(function (t, i) { return t.available ? i : -1; })
+                        .filter(function (i) { return i >= 0; });
+    if (!avail.length) return;
+    var pos = avail.indexOf(currentIndex);
+    if (pos < 0) pos = 0;
+    playTrack(avail[(pos - 1 + avail.length) % avail.length]);
+  });
+
+  audioEl.addEventListener('ended', function () {
+    btnNext.click();
+  });
+  audioEl.addEventListener('timeupdate', function () {
+    if (!audioEl.duration) return;
+    var pct = (audioEl.currentTime / audioEl.duration) * 100;
+    progressBar.style.width = pct.toFixed(2) + '%';
+    progress.setAttribute('aria-valuenow', Math.round(pct));
+  });
+  audioEl.addEventListener('pause', function () { if (started) setPlaying(false); });
+  audioEl.addEventListener('play', function () { setPlaying(true); });
+
+  /* Seek by tap/drag on the progress line */
+  function seekAt(clientX) {
+    if (!audioEl.duration) return;
+    var r = progress.getBoundingClientRect();
+    var ratio = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    audioEl.currentTime = ratio * audioEl.duration;
+  }
+  progress.addEventListener('pointerdown', function (e) {
+    seekAt(e.clientX);
+    progress.setPointerCapture(e.pointerId);
+  });
+  progress.addEventListener('pointermove', function (e) {
+    if (e.buttons) seekAt(e.clientX);
+  });
+  progress.addEventListener('keydown', function (e) {
+    if (!audioEl.duration) return;
+    if (e.key === 'ArrowRight') { audioEl.currentTime = Math.min(audioEl.duration, audioEl.currentTime + 5); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { audioEl.currentTime = Math.max(0, audioEl.currentTime - 5); e.preventDefault(); }
+  });
+
+  btnList.addEventListener('click', function () {
+    drawer.classList.toggle('open');
+    btnList.classList.toggle('on', drawer.classList.contains('open'));
+  });
+
+  btnFull.addEventListener('click', function () {
+    var el = document.getElementById('pulse');
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      var req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) req.call(el).catch(function () {});
+    } else {
+      var exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) exit.call(document).catch(function () {});
+    }
+  });
+
+  /* ---------------- Auto-hide UI ---------------- */
+  var hideTimer;
+  function wake() {
+    ui.classList.remove('hidden');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(function () {
+      if (isPlaying && !drawer.classList.contains('open')) {
+        ui.classList.add('hidden');
+      }
+    }, 3000);
+  }
+  ['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+    window.addEventListener(ev, wake, { passive: true });
+  });
+  wake();
+
+  /* ---------------- Render loop ---------------- */
+  function bandAvg(data, a, b) {
+    var s = 0;
+    for (var i = a; i <= b; i++) s += data[i];
+    return s / (b - a + 1);
+  }
+
+  var lastFrame = 0;
+  function render(ts) {
+    requestAnimationFrame(render);
+
+    // Throttle to ~30fps on small screens to save battery; 60 elsewhere
+    var targetFps = window.innerWidth < 700 ? 30 : 60;
+    var minDelta = 1000 / targetFps;
+    if (ts - lastFrame < minDelta - 1) return;
+    lastFrame = ts;
+
+    var running = isPlaying || (started && !audioEl.paused);
+    if (running) updateLoop();
+
+    ctx.fillStyle = '#030408';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    var bass = 0, midL = 0, midR = 0, treble = 0;
+
+    if (analyserL && analyserR && running) {
+      analyserL.getByteFrequencyData(freqL);
+      analyserR.getByteFrequencyData(freqR);
+      bass = (bandAvg(freqL, 1, 8) + bandAvg(freqR, 1, 8)) / 2 / 255;
+      midL = bandAvg(freqL, 12, 60) / 255;
+      midR = bandAvg(freqR, 12, 60) / 255;
+      treble = (bandAvg(freqL, 80, 180) + bandAvg(freqR, 80, 180)) / 2 / 255;
+
+      if (bass > 0.72) {
+        flash = Math.min(flash + 0.35, 1);
+        if (Math.random() > 0.6) shockwaves.push({ r: 50, a: 1, w: 6 });
+      }
+      if (treble > 0.45 && sparks.length < 40) {
+        sparks.push({
+          x: canvas.width / 2 + (Math.random() - 0.5) * canvas.width * 0.3,
+          y: canvas.height / 2 + (Math.random() - 0.5) * canvas.height * 0.15,
+          vx: (Math.random() - 0.5) * 6 * dpr,
+          vy: (Math.random() - 0.5) * 6 * dpr,
+          life: 1,
+          c: Math.random() > 0.5 ? '#00E5FF' : '#FF007F'
+        });
+      }
+    }
+
+    targetScale = 1 + bass * 0.18;
+    scale += (targetScale - scale) * 0.2;
+    flash *= 0.88;
+
+    var cx = canvas.width / 2, cy = canvas.height / 2;
+
+    // 1. Logo, cover-fit, subtle bass scale
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+    var ref = activeVideo.videoWidth ? activeVideo : videoA;
+    var dims = computeCover(ref);
+    if (dims) {
+      drawVideo(videoA, opacityA, dims.W, dims.H);
+      drawVideo(videoB, opacityB, dims.W, dims.H);
+    }
+    ctx.restore();
+
+    // 2. Stereo field glow
+    var glowR = Math.max(canvas.width, canvas.height) * 0.42;
+    if (midL > 0.08) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      var gL = ctx.createRadialGradient(cx - canvas.width * 0.24, cy, 20, cx - canvas.width * 0.24, cy, glowR);
+      gL.addColorStop(0, 'rgba(0,229,255,' + (midL * 0.65).toFixed(3) + ')');
+      gL.addColorStop(1, 'rgba(0,229,255,0)');
+      ctx.fillStyle = gL;
+      ctx.fillRect(0, 0, cx, canvas.height);
+      ctx.restore();
+    }
+    if (midR > 0.08) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      var gR = ctx.createRadialGradient(cx + canvas.width * 0.24, cy, 20, cx + canvas.width * 0.24, cy, glowR);
+      gR.addColorStop(0, 'rgba(255,0,127,' + (midR * 0.65).toFixed(3) + ')');
+      gR.addColorStop(1, 'rgba(255,0,127,0)');
+      ctx.fillStyle = gR;
+      ctx.fillRect(cx, 0, canvas.width - cx, canvas.height);
+      ctx.restore();
+    }
+
+    // 3. Central core pulse
+    if (flash > 0.05) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      var coreR = Math.min(canvas.width, canvas.height) * 0.55 * scale;
+      var gC = ctx.createRadialGradient(cx, cy, 10, cx, cy, coreR);
+      gC.addColorStop(0, 'rgba(255,255,255,' + flash.toFixed(3) + ')');
+      gC.addColorStop(0.3, 'rgba(0,229,255,' + (flash * 0.75).toFixed(3) + ')');
+      gC.addColorStop(0.7, 'rgba(255,0,127,' + (flash * 0.4).toFixed(3) + ')');
+      gC.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gC;
+      ctx.beginPath();
+      ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 4. Shockwaves
+    for (var i = shockwaves.length - 1; i >= 0; i--) {
+      var sw = shockwaves[i];
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(0,229,255,' + sw.a.toFixed(3) + ')';
+      ctx.lineWidth = sw.w * dpr;
+      ctx.beginPath();
+      ctx.arc(cx, cy, sw.r * dpr, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      sw.r += 9;
+      sw.a *= 0.92;
+      sw.w *= 0.95;
+      if (sw.a < 0.02) shockwaves.splice(i, 1);
+    }
+
+    // 5. Treble sparks
+    for (var j = sparks.length - 1; j >= 0; j--) {
+      var sp = sparks[j];
+      ctx.save();
+      ctx.fillStyle = sp.c;
+      ctx.globalAlpha = sp.life;
+      ctx.fillRect(sp.x, sp.y, 3 * dpr, 3 * dpr);
+      ctx.restore();
+      sp.x += sp.vx; sp.y += sp.vy; sp.life -= 0.035;
+      if (sp.life <= 0) sparks.splice(j, 1);
+    }
+  }
+  requestAnimationFrame(render);
+
+  /* ---------------- Boot ---------------- */
+  loadPlaylist();
+
+  // Prime the video so the first frame is painted behind the idle layer
+  // (avoids a black flash when the user taps play).
+  function primeVideo() {
+    videoA.currentTime = 0.01;
+  }
+  if (videoA.readyState >= 1) primeVideo();
+  else videoA.addEventListener('loadedmetadata', primeVideo, { once: true });
+
+  // Pause when the tab/section is not visible — saves battery on phones
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && isPlaying) {
+      audioEl.pause();
+      pauseVideos();
+    }
+  });
+
+  // Expose a tiny API so the parent page can control it if embedded
+  window.AXONAPulse = {
+    play: function () { btnPlay.click(); },
+    pause: function () { if (isPlaying) btnPlay.click(); },
+    isPlaying: function () { return isPlaying; }
+  };
+})();
+</script>
+</body>
+</html>
