@@ -1,9 +1,12 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "axona-website",
+  "main": "worker.js",
   "compatibility_date": "2025-11-01",
   "assets": {
     "directory": ".",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/pulse/*", "/*.m4a", "/*.mp3", "/*.mp4", "/*.webm", "/*.jpg", "/*.png", "/*.webp", "/*.wav", "/*.ogg", "/*.svg"]
   }
 }

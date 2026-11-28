@@ -1,7 +1,10 @@
 _worker.js
 worker/
+worker.js
+.wrangler-test/
 node_modules/
 .git/
+.wrangler/
 wrangler.jsonc
 _headers
 _redirects
