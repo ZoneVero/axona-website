@@ -13,7 +13,7 @@
 
 ## Members
 
-- **Synthex** — Lead vocals and signal anchor. A vocoder-shaped synthetic vocal identity. Black mesh mask with a glowing cyan horizontal visor.
+- **Synthex** — Lead vocals and signal anchor. An AI-generated synthetic vocal identity — no human sang on the records. Black mesh mask with a glowing cyan horizontal visor.
 - **Neura** — Lead guitar, bionic execution. Plays eight-string guitars through a prosthetic arm. Magenta visor and cybernetic prosthetic.
 - **Overclock** — Industrial percussion at 152 BPM. Acoustic drums fused with hydraulic machinery. Orange visor, gas-mask style respirator.
 - **Glitch** — Modular synthesis and sound design. Black hooded figure, cyan horizontal slit, modular synth rig.

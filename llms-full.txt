@@ -73,6 +73,8 @@ AXONA does not conceal its production method. This is a deliberate strategic
 choice, not an oversight.
 
 - Music and visuals are created with AI tools under human creative direction.
+- The vocal on every record is AI-generated. It is a constructed voice, not a
+  human recording. The characters are masks, and so is the throat.
 - Human authorship covers composition, arrangement, lyrics, editing, mixing,
   sound selection and final creative decisions.
 - Authorship is attributed to the artist AXONA while the production method is
