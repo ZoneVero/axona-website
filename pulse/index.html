@@ -3,8 +3,41 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AXONA — The Pulse</title>
-<meta name="description" content="AXONA — We Are The Impulse. Listen to the signal.">
+<title>AXONA — The Pulse | Listen to "We Are The Impulse" before release</title>
+<meta name="description" content="Stream AXONA's debut single &quot;We Are The Impulse&quot; (Cyber Metalcore, 152 BPM) in full before its 11 December 2026 release — exclusive to weareaxona.com. Audio-reactive logo visualizer.">
+<link rel="canonical" href="https://weareaxona.com/pulse/">
+<meta property="og:type" content="music.song">
+<meta property="og:title" content="AXONA — The Pulse">
+<meta property="og:description" content="Hear &quot;We Are The Impulse&quot; in full, exclusively on weareaxona.com, before the 11 December 2026 release.">
+<meta property="og:url" content="https://weareaxona.com/pulse/">
+<meta property="og:image" content="https://weareaxona.com/og-cover.jpg">
+<meta property="og:site_name" content="AXONA">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AXONA — The Pulse">
+<meta name="twitter:description" content="Listen to &quot;We Are The Impulse&quot; before release, only on weareaxona.com.">
+<meta name="twitter:image" content="https://weareaxona.com/og-cover.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "MusicRecording",
+  "name": "We Are The Impulse",
+  "byArtist": {
+    "@type": "MusicGroup",
+    "name": "AXONA",
+    "url": "https://weareaxona.com/"
+  },
+  "duration": "PT4M52S",
+  "genre": ["Cyber Metalcore", "Industrial Metal", "Djent"],
+  "datePublished": "2026-12-11",
+  "composer": { "@type": "Person", "name": "Oanta Ciprian Nicolae" },
+  "audio": {
+    "@type": "AudioObject",
+    "contentUrl": "https://weareaxona.com/pulse/audio/we-are-the-impulse.m4a",
+    "encodingFormat": "audio/mp4"
+  },
+  "url": "https://weareaxona.com/pulse/"
+}
+</script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -69,6 +102,28 @@
     padding: max(20px, var(--safe-t)) 20px max(20px, var(--safe-b));
   }
   #idle.hidden { opacity: 0; pointer-events: none; }
+
+  .idle-note {
+    margin-top: 14px; text-align: center;
+    font: 500 10px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+    letter-spacing: .12em; text-transform: uppercase;
+    color: rgba(255,255,255,.38);
+  }
+
+  .idle-links {
+    display: flex; flex-wrap: wrap; justify-content: center;
+    gap: 8px 16px; margin-top: 16px;
+  }
+  .idle-links a {
+    font: 500 10px/1 ui-monospace, "SF Mono", Menlo, monospace;
+    letter-spacing: .1em; text-transform: uppercase;
+    color: rgba(255,255,255,.5); text-decoration: none;
+    border-bottom: 1px solid transparent; padding-bottom: 2px;
+    transition: color .2s, border-color .2s;
+  }
+  .idle-links a:hover, .idle-links a:focus-visible {
+    color: var(--cyan); border-bottom-color: var(--cyan);
+  }
 
   .brand {
     font-size: clamp(13px, 2.6vw, 16px);
@@ -355,6 +410,14 @@
     <div>
       <div class="track-name" id="idle-title">We Are The Impulse</div>
       <div class="track-sub" id="idle-sub" style="text-align:center;margin-top:6px">single · 4:52</div>
+      <p class="idle-note">Pre-release stream — exclusively on weareaxona.com until 11.12.2026</p>
+      <nav class="idle-links">
+        <a href="https://weareaxona.com/">AXONA</a>
+        <a href="https://weareaxona.com/#vessels">The vessels</a>
+        <a href="https://weareaxona.com/about/">About</a>
+        <a href="https://weareaxona.com/press/">Press</a>
+        <a href="https://distrokid.com/hyperfollow/axona/we-are-the-impulse-2" rel="noopener">Pre-save</a>
+      </nav>
     </div>
   </div>
 
@@ -470,6 +533,45 @@
     setTimeout(resize, 120);   // iOS reports stale dimensions immediately after rotate
   });
   resize();
+
+  /* ---------------- Play counter ---------------- */
+  // Fire-and-forget telemetry. Rules:
+  //   * never awaited on the playback path — a dead counter must not stop audio
+  //   * each milestone fires once per track load
+  //   * same-origin (/api/play) so no CORS and no CSP change is needed
+  var playSession = (function () {
+    try {
+      var k = 'axona_pulse_sid';
+      var v = sessionStorage.getItem(k);
+      if (!v) {
+        v = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        sessionStorage.setItem(k, v);
+      }
+      return v;
+    } catch (e) {
+      return 'anon' + Date.now().toString(36);
+    }
+  })();
+  var firedMarks = {};
+
+  function trackPlay(event) {
+    try {
+      if (firedMarks[event]) return;
+      firedMarks[event] = true;
+      var t = (currentIndex >= 0 && playlist[currentIndex]) ? playlist[currentIndex].file : 'unknown';
+      var body = JSON.stringify({ t: t, e: event, s: playSession });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/api/play', new Blob([body], { type: 'application/json' }));
+      } else {
+        fetch('/api/play', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: body,
+          keepalive: true
+        }).catch(function () {});
+      }
+    } catch (e) { /* telemetry is never allowed to break playback */ }
+  }
 
   /* ---------------- Audio graph ---------------- */
   function initAudio() {
@@ -646,6 +748,8 @@
       setPlaying(true);
       statusEl.textContent = t.title;
       renderPlaylist();
+      firedMarks = {};
+      trackPlay('start');
     }).catch(function (err) {
       console.warn('[pulse] play blocked:', err.name);
       // Autoplay blocked or file missing: keep idle layer visible so the
@@ -714,11 +818,15 @@
   });
 
   audioEl.addEventListener('ended', function () {
+    trackPlay('end');
     btnNext.click();
   });
   audioEl.addEventListener('timeupdate', function () {
     if (!audioEl.duration) return;
     var pct = (audioEl.currentTime / audioEl.duration) * 100;
+    if (pct >= 25) trackPlay('25');
+    if (pct >= 50) trackPlay('50');
+    if (pct >= 75) trackPlay('75');
     progressBar.style.width = pct.toFixed(2) + '%';
     progress.setAttribute('aria-valuenow', Math.round(pct));
   });

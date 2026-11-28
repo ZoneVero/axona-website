@@ -54,6 +54,47 @@ export default {
     const url = new URL(request.url);
     const isMedia = isMediaPath(url.pathname);
 
+    // --- play counter proxy -------------------------------------------------
+    // The counter service lives on the VPS behind the existing tunnel hostname.
+    // Proxying through this Worker keeps the page same-origin (no CORS, no new
+    // DNS record, no CSP expansion) and gives us CF-Connecting-IP for hashing.
+    if (url.pathname === '/api/play' || url.pathname === '/api/play/stats') {
+      if (!env.PLAYS_ORIGIN) {
+        return new Response(JSON.stringify({ ok: false, error: 'counter not configured' }), {
+          status: 503, headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (request.method === 'OPTIONS') {
+        return new Response(null, { status: 204 });
+      }
+      const target = env.PLAYS_ORIGIN.replace(/\/$/, '') + url.pathname;
+      const init = {
+        method: request.method,
+        headers: {
+          'Content-Type': request.headers.get('Content-Type') || 'application/json',
+          'User-Agent': request.headers.get('User-Agent') || '',
+          'Referer': request.headers.get('Referer') || '',
+          'CF-Connecting-IP': request.headers.get('CF-Connecting-IP') || '',
+        },
+      };
+      if (request.method === 'POST') init.body = await request.text();
+      try {
+        const r = await fetch(target, init);
+        return new Response(r.body, {
+          status: r.status,
+          headers: {
+            'Content-Type': r.headers.get('Content-Type') || 'application/json',
+            'Cache-Control': 'no-store',
+          },
+        });
+      } catch (e) {
+        // A counter that is down must not surface as a page error.
+        return new Response(JSON.stringify({ ok: false, error: 'counter unreachable' }), {
+          status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+        });
+      }
+    }
+
     const assets = resolveAssets(env);
 
     // No usable asset binding: serve straight through rather than 500.

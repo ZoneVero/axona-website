@@ -958,6 +958,14 @@
     .hero-audio.playing .ha-play { display: none; }
     .hero-audio.playing .ha-pause { display: block; }
     .ha-body { flex: 1 1 auto; min-width: 0; }
+    .ha-full {
+      display: inline-block; margin-top: 10px;
+      font-family: var(--font-mono); font-size: 9px; letter-spacing: .14em;
+      text-transform: uppercase; color: var(--cyan, #00E5FF);
+      text-decoration: none; border-bottom: 1px solid transparent;
+      transition: border-color .2s, opacity .2s;
+    }
+    .ha-full:hover, .ha-full:focus-visible { border-bottom-color: var(--cyan, #00E5FF); }
     .ha-meta {
       display: flex; justify-content: space-between; align-items: baseline;
       font-family: var(--font-mono); font-size: 9px; letter-spacing: .14em;
@@ -1045,6 +1053,7 @@
         </div>
         <audio id="ha-audio" preload="none"
                src="https://media.weareaxona.com/axona/audio/impulse/preview/axona-we-are-the-impulse-45s-preview.mp3"></audio>
+        <a class="ha-full" href="/pulse/">Hear the full track →</a>
       </div>
     </div>
   </header>

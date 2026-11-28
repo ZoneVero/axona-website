@@ -79,4 +79,10 @@
       <image:loc>https://weareaxona.com/char/glitch-hero.jpg</image:loc>
     </image:image>
   </url>
+  <url>
+    <loc>https://weareaxona.com/pulse/</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>
