@@ -4,7 +4,7 @@
 > systems, journalists, promoters and partners. This file is more detailed than
 > /llms.txt and is meant to be read in full rather than skimmed.
 >
-> Last updated: 2026-12-01
+> Last updated: 2026-12-06
 > Canonical source of truth: https://weareaxona.com
 
 ---
@@ -160,6 +160,7 @@ is, and that AXONA states this openly rather than denying it.
 - [About](https://weareaxona.com/about/) — who AXONA is, how the music is made, how the vessels work
 - [Performance Protocol](https://weareaxona.com/protocol/) — how the four vessels are rendered live
 - [Press kit](https://weareaxona.com/press/) — bio, photography, cover art, contact
+- [Creator pack](https://weareaxona.com/creators/) — free instrumental (full length), a loopable 90-second Coding & Gaming cut, three 3840×2160 wallpapers, and a written Creator-Safe License rev. 1.0 issued 6 December 2026. The license names Twitch (live, VODs, clips), YouTube including Shorts, TikTok, Instagram Reels and Stories, Discord, and game development including itch.io. Free download, no email required; direct media links are on the page.
 - [Privacy](https://weareaxona.com/privacy/) — what data is collected and how to have it removed
 - [Synthex](https://weareaxona.com/synthex/) · [Neura](https://weareaxona.com/neura/) · [Overclock](https://weareaxona.com/overclock/) · [Glitch](https://weareaxona.com/glitch/)
 

@@ -26,6 +26,16 @@
     </image:image>
   </url>
   <url>
+    <loc>https://weareaxona.com/creators/</loc>
+    <lastmod>2026-12-06</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://media.weareaxona.com/axona/creators/wallpapers/AXONA_Wallpaper_01_3840x2160.png</image:loc>
+      <image:title>AXONA — Creator pack wallpaper 01</image:title>
+    </image:image>
+  </url>
+  <url>
     <loc>https://weareaxona.com/privacy/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>yearly</changefreq>
