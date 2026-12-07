@@ -121,7 +121,11 @@ export default {
             'Content-Type': r.headers.get('Content-Type') || 'application/json',
             'Cache-Control': 'no-store',
             'X-Robots-Tag': 'noindex, nofollow',
-            'Content-Security-Policy': "default-src 'none'; frame-ancestors 'self'",
+            // CSP doar pentru HTML: pagina se încarcă cu scriptul ei inline.
+            // JSON-ul nu poate porta CSP — altfel fetch-ul din pagină cade.
+            ...(r.headers.get('Content-Type') || '').includes('text/html')
+              ? { 'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:" }
+              : {},
           },
         });
       } catch (e) {
