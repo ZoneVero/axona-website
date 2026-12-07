@@ -97,6 +97,40 @@ export default {
 
     const assets = resolveAssets(env);
 
+    // --- board / smoke test (serviciu local prin tunel) ---------------------
+    // /board/ si /board/data sunt servite de Python (127.0.0.1:8140), nu exista
+    // in repository. Orice altceva trece pe drumul normal de assets.
+    const boardTarget = (env.BOARD_ORIGIN || '').replace(/\/$/, '');
+    const boardPath = url.pathname === '/board/data'
+      || (url.pathname.startsWith('/board/') && !/\.[a-z0-9]{2,5}$/i.test(url.pathname));
+    if (boardTarget && url.pathname !== '/board' && boardPath) {
+      const wantsData = url.pathname === '/board/data';
+      const sub = wantsData ? '/data' : url.pathname.slice('/board/'.length);
+      try {
+        const r = await fetch(boardTarget + sub + url.search, {
+          method: request.method,
+          headers: {
+            'Content-Type': request.headers.get('Content-Type') || 'application/json',
+            'X-Board-Token': request.headers.get('X-Board-Token') || '',
+          },
+          body: request.method === 'POST' ? await request.text() : undefined,
+        });
+        return new Response(r.body, {
+          status: r.status,
+          headers: {
+            'Content-Type': r.headers.get('Content-Type') || 'application/json',
+            'Cache-Control': 'no-store',
+            'X-Robots-Tag': 'noindex, nofollow',
+            'Content-Security-Policy': "default-src 'none'; frame-ancestors 'self'",
+          },
+        });
+      } catch (e) {
+        return new Response(JSON.stringify({ ok: false, error: 'board unreachable' }), {
+          status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+        });
+      }
+    }
+
     // No usable asset binding: serve straight through rather than 500.
     // A missing header is a media nuisance; a broken fetch is a dead site.
     if (!assets) {
