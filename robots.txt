@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /_private/
+Disallow: /board/
 
 # ── AI crawlers: retrieval and citation yes, model training opted out ────
 # Reason: the catalogue is original work. Being quoted in an AI answer is
@@ -12,47 +13,60 @@ Disallow: /_private/
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /_private/
+Disallow: /board/
 
 User-agent: ChatGPT-User
 Allow: /
 Disallow: /_private/
+Disallow: /board/
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /_private/
+Disallow: /board/
 
 User-agent: Claude-User
 Allow: /
 Disallow: /_private/
+Disallow: /board/
 
 User-agent: Claude-SearchBot
 Allow: /
 Disallow: /_private/
+Disallow: /board/
 
 User-agent: Applebot
 Allow: /
 Disallow: /_private/
+Disallow: /board/
 
 # Training-only crawlers — refused
 User-agent: GPTBot
 Disallow: /
+Disallow: /board/
 
 User-agent: ClaudeBot
 Disallow: /
+Disallow: /board/
 
 User-agent: Google-Extended
 Disallow: /
+Disallow: /board/
 
 User-agent: Applebot-Extended
 Disallow: /
+Disallow: /board/
 
 User-agent: CCBot
 Disallow: /
+Disallow: /board/
 
 User-agent: meta-externalagent
 Disallow: /
+Disallow: /board/
 
 User-agent: Bytespider
 Disallow: /
+Disallow: /board/
 
 Sitemap: https://weareaxona.com/sitemap.xml
