@@ -3,11 +3,12 @@
   "name": "axona-website",
   "main": "worker.js",
   "compatibility_date": "2025-11-01",
-  "vars": { "PLAYS_ORIGIN": "https://subscribe.weareaxona.com/plays" },
+  "vars": { "PLAYS_ORIGIN": "https://subscribe.weareaxona.com/plays",
+            "BOARD_ORIGIN": "https://cloud-smallest-vbulletin-bind.trycloudflare.com" },
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/pulse/*", "/api/play", "/api/play/*", "/*.m4a", "/*.mp3", "/*.mp4", "/*.webm", "/*.jpg", "/*.png", "/*.webp", "/*.wav", "/*.ogg", "/*.svg"]
+    "run_worker_first": ["/pulse/*", "/board/*", "/api/play", "/api/play/*", "/*.m4a", "/*.mp3", "/*.mp4", "/*.webm", "/*.jpg", "/*.png", "/*.webp", "/*.wav", "/*.ogg", "/*.svg"]
   }
 }
