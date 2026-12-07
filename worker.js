@@ -105,32 +105,41 @@ export default {
       || (url.pathname.startsWith('/board/') && !/\.[a-z0-9]{2,5}$/i.test(url.pathname));
     if (boardTarget && url.pathname !== '/board' && boardPath) {
       const wantsData = url.pathname === '/board/data';
-      const sub = wantsData ? '/data' : url.pathname.slice('/board/'.length);
+      let sub;
+      if (wantsData) sub = '/data';
+      else if (url.pathname === '/board') sub = '/';
+      else sub = url.pathname.slice('/board'.length); // /board/login -> /login
       try {
+        const fwd = {
+          'Content-Type': request.headers.get('Content-Type') || 'application/json',
+          'X-Board-Token': request.headers.get('X-Board-Token') || '',
+        };
+        // cookie-ul de sesiune și IP-ul real trebuie să treacă mai departe
+        const ck = request.headers.get('Cookie');
+        if (ck) fwd['Cookie'] = ck;
+        const ip = request.headers.get('CF-Connecting-IP');
+        if (ip) fwd['CF-Connecting-IP'] = ip;
         const r = await fetch(boardTarget + sub + url.search, {
           method: request.method,
-          headers: {
-            'Content-Type': request.headers.get('Content-Type') || 'application/json',
-            'X-Board-Token': request.headers.get('X-Board-Token') || '',
-          },
+          headers: fwd,
           body: request.method === 'POST' ? await request.text() : undefined,
         });
-        return new Response(r.body, {
-          status: r.status,
-          headers: {
-            'Content-Type': r.headers.get('Content-Type') || 'application/json',
-            'Cache-Control': 'no-store',
-            'X-Robots-Tag': 'noindex, nofollow',
-            // CSP doar pentru HTML: pagina se încarcă cu scriptul ei inline.
-            // JSON-ul nu poate porta CSP — altfel fetch-ul din pagină cade.
-            ...(r.headers.get('Content-Type') || '').includes('text/html')
-              ? { 'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:" }
-              : {},
-          },
-        });
+        const out = {
+          'Content-Type': r.headers.get('Content-Type') || 'application/json',
+          'Cache-Control': 'no-store',
+          'X-Robots-Tag': 'noindex, nofollow, noarchive',
+          'Referrer-Policy': 'no-referrer',
+        };
+        // Set-Cookie e esențial la /login — fără el browserul nu primește sesiunea
+        const sc = r.headers.get('Set-Cookie');
+        if (sc) out['Set-Cookie'] = sc;
+        if ((r.headers.get('Content-Type') || '').includes('text/html')) {
+          out['Content-Security-Policy'] = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:";
+        }
+        return new Response(r.body, { status: r.status, headers: out });
       } catch (e) {
         return new Response(JSON.stringify({ ok: false, error: 'board unreachable' }), {
-          status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+          status: 502, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
         });
       }
     }
