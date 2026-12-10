@@ -4,7 +4,7 @@
   "main": "worker.js",
   "compatibility_date": "2025-11-01",
   "vars": { "PLAYS_ORIGIN": "https://subscribe.weareaxona.com/plays",
-            "BOARD_ORIGIN": "https://outlet-import-challenge-bryan.trycloudflare.com" },
+            "BOARD_ORIGIN": "https://chains-reserve-championships-cat.trycloudflare.com" },
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
