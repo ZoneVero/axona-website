@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXONA — Alarm Sound</title>
+<meta name="description" content="Download the AXONA 'WAKE UP' alarm sound — We Are The Impulse.">
+<style>
+  :root { --cyan:#00E5FF; --red:#FF3B1F; --bone:#ECF0F4; --bg:#05070a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--bone); font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+         min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px; }
+  .card { max-width: 560px; width: 100%; text-align: center; }
+  .tag { letter-spacing: .45em; color: var(--cyan); font-size: 12px; text-transform: uppercase; }
+  h1 { font-size: 52px; margin: 18px 0 6px; font-weight: 800; }
+  p { color: #8a94a3; font-size: 15px; line-height: 1.55; margin-bottom: 26px; }
+  audio { width: 100%; margin-bottom: 26px; }
+  .dl { display: grid; gap: 12px; }
+  a.btn { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px;
+          border: 1px solid #232c36; border-radius: 10px; text-decoration: none; color: var(--bone);
+          background: #0a0f14; transition: border-color .15s, background .15s; }
+  a.btn:hover { border-color: var(--cyan); background: #0d1318; }
+  a.btn .fmt { color: var(--cyan); font-weight: 700; letter-spacing: .08em; font-size: 13px; }
+  a.btn .size { color: #6b7683; font-size: 13px; }
+  .hint { margin-top: 26px; font-size: 13px; color: #6b7683; }
+  .hint b { color: var(--red); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="tag">AXONA</div>
+    <h1>WAKE UP.</h1>
+    <p>"WE ARE THE IMPULSE" — the alarm sound. Set it loud and start the day detonated.</p>
+    <audio controls src="/alarm/axona-alarm.mp3"></audio>
+    <div class="dl">
+      <a class="btn" href="/alarm/axona-alarm.mp3" download><span>MP3 <span class="size">320 kbps · universal</span></span><span class="fmt">MP3</span></a>
+      <a class="btn" href="/alarm/axona-alarm.wav" download><span>WAV <span class="size">lossless</span></span><span class="fmt">WAV</span></a>
+      <a class="btn" href="/alarm/axona-alarm.m4r" download><span>iPhone tone <span class="size">.m4r — AirDrop to iPhone</span></span><span class="fmt">M4R</span></a>
+    </div>
+    <p class="hint"><b>iPhone:</b> AirDrop the .m4r → open in GarageBand → share as ringtone.<br>
+    <b>Android:</b> download MP3 → set as alarm tone in Clock app.</p>
+  </div>
+</body>
+</html>
