@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AXONA — The Pulse | Listen to "We Are The Impulse" — out now</title>
-<meta name="description" content="Stream AXONA's debut single &quot;We Are The Impulse&quot; (Cyber Metalcore, 152 BPM) in full — out now on Spotify, Apple Music and Amazon. Audio-reactive logo visualizer.">
+<meta name="description" content="Stream AXONA's debut single &quot;We Are The Impulse&quot; (Cyber Metalcore, 152 BPM) in full — out now on Spotify, Apple Music and Amazon. Audio-reactive visualizer.">
 <link rel="canonical" href="https://weareaxona.com/pulse/">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="AXONA — machine-readable summary">
@@ -44,7 +44,7 @@
     user-select: none;
     -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
-    overflow: hidden;
+    overflow-x: hidden;
   }
 
   /* Container: works both full-page and embedded in a section.
@@ -108,7 +108,9 @@
     color: var(--cyan); border-bottom-color: var(--cyan);
   }
 
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .brand {
+    font-weight: 500;
     font-size: clamp(13px, 2.6vw, 16px);
     letter-spacing: .42em;
     color: var(--cyan);
@@ -357,7 +359,7 @@
     :root { --ctl: 44px; }
     .drawer { max-height: 60vh; }
     #idle { gap: 10px; }
-    .brand { display: none; }
+    .brand { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     .bar { padding: 5px 10px; gap: 6px; bottom: calc(max(8px, var(--safe-b)) + 4px); }
     .progress { bottom: calc(max(8px, var(--safe-b)) + 4px + var(--ctl) + 14px); }
     #idle { padding: 8px 16px; }
@@ -372,6 +374,60 @@
     .dot.live { animation: none; }
     * { transition-duration: .01ms !important; }
   }
+  /* ---------------- Track info (below the player) ---------------- */
+  #track-info {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 72px 22px 96px;
+    border-top: 1px solid rgba(255,255,255,.09);
+    background: #030408;
+    color: #c2cdda;
+    font-size: 16px;
+    line-height: 1.7;
+    text-align: left;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  #track-info .ti-eyebrow {
+    margin: 0 0 14px;
+    font: 500 11px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+    letter-spacing: .3em; text-transform: uppercase; color: var(--cyan);
+  }
+  #track-info h2 {
+    margin: 0 0 18px;
+    font-size: clamp(24px, 5vw, 38px); line-height: 1.1;
+    letter-spacing: -.02em; color: #fff; font-weight: 800;
+  }
+  #track-info h3 {
+    margin: 36px 0 12px;
+    font: 600 11px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+    letter-spacing: .24em; text-transform: uppercase; color: var(--cyan);
+  }
+  #track-info p { margin: 0 0 16px; color: #c2cdda; }
+  #track-info .ti-lead { font-size: 18px; line-height: 1.65; color: #dbe4ee; }
+  #track-info a { color: var(--cyan); }
+  #track-info .ti-links {
+    list-style: none; display: flex; flex-wrap: wrap; gap: 10px 12px;
+    margin: 0 0 8px; padding: 0;
+  }
+  #track-info .ti-links a {
+    display: inline-block; padding: 11px 16px;
+    border: 1px solid var(--cyan); border-radius: 999px;
+    text-decoration: none;
+    font: 600 11px/1 ui-monospace, "SF Mono", Menlo, monospace;
+    letter-spacing: .14em; text-transform: uppercase;
+  }
+  #track-info .ti-links a:hover, #track-info .ti-links a:focus-visible { background: rgba(0,229,255,.14); }
+  #track-info .ti-meta {
+    margin-top: 40px; padding-top: 20px;
+    border-top: 1px solid rgba(255,255,255,.09);
+    font: 500 11px/1.6 ui-monospace, "SF Mono", Menlo, monospace;
+    letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.38);
+  }
+  @media (max-width: 420px) { #track-info { padding: 56px 18px 72px; } }
+
 </style>
 </head>
 <body>
@@ -386,7 +442,7 @@
   <!-- Idle layer: poster + big play. Required because browsers block
        audio autoplay; the first tap is the gesture that unlocks audio. -->
   <div id="idle">
-    <div class="brand">AXONA</div>
+    <h1 class="brand">AXONA<span class="sr-only"> — listen to We Are The Impulse</span></h1>
     <button class="big-play" id="big-play" aria-label="Play We Are The Impulse">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
     </button>
@@ -444,6 +500,23 @@
     </div>
   </div>
 </div>
+
+<section id="track-info" aria-labelledby="track-info-title">
+  <p class="ti-eyebrow">Debut single · out now</p>
+  <h2 id="track-info-title">We Are The Impulse</h2>
+  <p class="ti-lead">The first AXONA single, released 11 December 2026. Four minutes and fifty-two seconds of cyber metalcore, built at the seam between human intent and machine output.</p>
+  <p>Composed and written by Oanta Ciprian Nicolae, the track runs at 152 BPM on down-tuned guitars, industrial percussion and modular synth textures. The vocal you hear is synthetic; the arrangement, lyrics and every creative decision around it are human.</p>
+  <h3>Listen elsewhere</h3>
+  <ul class="ti-links">
+    <li><a href="https://open.spotify.com/album/5MPKIxylIM5R7ltEFBmCFM" rel="noopener">Spotify</a></li>
+    <li><a href="https://music.apple.com/us/album/we-are-the-impulse-single/6834029453?uo=4" rel="noopener">Apple Music</a></li>
+    <li><a href="https://www.amazon.com/gp/product/B0HRGR4KFQ" rel="noopener">Amazon Music</a></li>
+    <li><a href="https://www.youtube.com/watch?v=bzCRc1020_8" rel="noopener">Official music video</a></li>
+  </ul>
+  <h3>Use it in your videos</h3>
+  <p>The instrumental and three 4K wallpapers are free in the <a href="/creators/">AXONA Impulse Pack</a>, under a dated Creator-Safe license for Twitch, YouTube and TikTok.</p>
+  <p class="ti-meta"><a href="/about/">About AXONA</a> · <a href="/press/">Press kit</a> · <a href="/protocol/">Performance protocol</a></p>
+</section>
 
 <script>
 (function () {
